@@ -39,6 +39,7 @@ async function route(){
     main.innerHTML='<div class="loading-page"><span class="spinner"></span><p>Đang mở đợt hỗ trợ…</p></div>';
     const detail=await api("/rounds/"+roundId);
     if(generation!==routeGeneration)return;
+    if(state.round?.round.id!==roundId)state.rankingMethod=detail.latest_run?.snapshot.method_id||"topsis";
     state.round=detail;
     state.run=state.selectedRunId?await api("/runs/"+state.selectedRunId):detail.latest_run;
     if(generation!==routeGeneration)return;
@@ -75,11 +76,16 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",async e=>{
   try{
+    if(e.target.id==="ranking-method"){
+      state.rankingMethod=e.target.value;
+      if(state.tab==="ranking")render();
+    }
     if(e.target.id==="household_choice")toggleHouseholdFields();
     if(e.target.id==="event_id")updateSupportRounds();
     if(e.target.id==="run-selector"){
       state.selectedRunId=Number(e.target.value);
-      state.run=await api("/runs/"+state.selectedRunId);render();
+      state.run=await api("/runs/"+state.selectedRunId);
+      state.rankingMethod=state.run.snapshot.method_id||"topsis";render();
     }
     if(e.target.matches("[data-ahp-i]"))invalidateAhp();
     if(e.target.name==="members"){
@@ -155,7 +161,7 @@ document.addEventListener("click",async e=>{
       target.disabled=true;
       try{
         if(settings)await submitForm(settings,false);
-        const result=await post("/rounds/"+roundId+"/rank",{});
+        const result=await post("/rounds/"+roundId+"/rank",{method:state.rankingMethod});
         state.selectedRunId=null;
         toast("Đã xếp hạng "+result.results.length+" hồ sơ và lưu bản đánh giá.");
         await refreshData("#/round/"+roundId+"/ranking");

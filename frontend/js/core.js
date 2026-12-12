@@ -1,4 +1,4 @@
-export const state = { data: null, round: null, run: null, view: "overview", tab: "profiles", query: "", filter: "all", selectedRunId: null };
+export const state = { data: null, round: null, run: null, view: "overview", tab: "profiles", query: "", filter: "all", selectedRunId: null, rankingMethod: "topsis" };
 const paths = {
   heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="M7 12h3l1.5-3 2.5 6 1.5-3H18"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',

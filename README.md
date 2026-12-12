@@ -7,7 +7,7 @@
 - Frontend: HTML, CSS, JavaScript ES modules, không cần bước build.
 - Backend: Python, FastAPI, Pydantic.
 - Lưu trữ: SQLite và SQLAlchemy.
-- Phương pháp: TOPSIS; tổng điểm có trọng số để đối chiếu; AHP là lựa chọn phụ để xác định trọng số.
+- Phương pháp: chọn TOPSIS hoặc tổng điểm có trọng số để xếp hạng; AHP là lựa chọn phụ để xác định trọng số.
 
 ## Chạy ứng dụng
 
@@ -64,7 +64,9 @@ Thiên tai có thêm tỷ lệ thiệt hại tài sản thiết yếu và tỷ l
 
 Lịch sử lấy lần **thực nhận gần nhất trong đúng sự kiện X**, tính đến ngày đánh giá, kể cả nhận từ đợt trước của sự kiện đó. Bản ghi mới được duyệt, lần nhận của sự kiện khác và lần nhận sau ngày đánh giá không làm thay đổi điểm lịch sử. Chưa xác minh lịch sử được phân biệt với đã xác minh là chưa từng nhận.
 
-TOPSIS chuẩn hóa vector, nhân trọng số, tìm nghiệm lý tưởng theo chiều cao/thấp của mỗi tiêu chí, rồi tính `s = d- / (d+ + d-)`. Tổng điểm đối chiếu dùng chuẩn hóa min–max theo chiều ưu tiên. Trọng số phải không âm và có ít nhất một giá trị dương; hệ thống tự chuẩn hóa tổng về 1. Đây là mô hình tính trực tiếp từ hồ sơ và thiết lập của người ra quyết định, không có bước huấn luyện.
+Trong trang đợt hỗ trợ, chọn **Phương pháp xếp hạng** rồi bấm **Tính xếp hạng**. Thứ tự và nhóm K theo phương pháp đã chọn; phương pháp còn lại dùng để đối chiếu. Mỗi lần tính lưu riêng phương pháp và kết quả, bao gồm khi xuất CSV.
+
+TOPSIS chuẩn hóa vector, nhân trọng số, tìm nghiệm lý tưởng theo chiều cao/thấp của mỗi tiêu chí, rồi tính `s = d- / (d+ + d-)`. Tổng điểm có trọng số dùng chuẩn hóa min–max theo chiều ưu tiên. Trọng số phải không âm và có ít nhất một giá trị dương; hệ thống tự chuẩn hóa tổng về 1. Đây là mô hình tính trực tiếp từ hồ sơ và thiết lập của người ra quyết định, không có bước huấn luyện.
 
 Nếu các hồ sơ không phân biệt được trên các tiêu chí có trọng số, quy ước TOPSIS = 0,5 và hiển thị cảnh báo đồng hạng. Nếu đồng điểm tại vị trí K, danh sách giữ cả nhóm đồng điểm để hội đồng xem xét.
 

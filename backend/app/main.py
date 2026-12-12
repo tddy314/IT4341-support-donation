@@ -161,7 +161,8 @@ def create_app(database_url=None):
         return {
             "round": serialize(item), "event": serialize(event), "applications": profiles,
             "criteria": criteria_for(event.kind), "latest_run": run_dict(db, latest, digest),
-            "runs": [{"id": r.id, "created_at": r.created_at.isoformat(), "count": len(r.results)} for r in runs],
+            "runs": [{"id": r.id, "created_at": r.created_at.isoformat(), "count": len(r.results),
+                      "method": r.snapshot.get("method", "TOPSIS")} for r in runs],
         }
 
     @app.post("/api/households", status_code=201)
@@ -282,7 +283,7 @@ def create_app(database_url=None):
         eligible = [p for p in profiles if p["eligible"]]
         try:
             results, weights, warnings, constants = rank_profiles(
-                eligible, event.kind, support_round.weights, support_round.target_count)
+                eligible, event.kind, support_round.weights, support_round.target_count, payload.method)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
         if len(profiles) != len(eligible):
@@ -291,7 +292,9 @@ def create_app(database_url=None):
             "round": serialize(support_round), "event": serialize(event), "weights": weights,
             "criteria": criteria_for(event.kind), "constant_criteria": constants,
             "total_applications": len(profiles), "excluded": [p for p in profiles if not p["eligible"]],
-            "method": "TOPSIS", "comparison": "Tổng điểm có trọng số (chuẩn hóa min–max)",
+            "method_id": payload.method,
+            "method": "Tổng điểm có trọng số" if payload.method == "weighted_sum" else "TOPSIS",
+            "comparison": "TOPSIS" if payload.method == "weighted_sum" else "Tổng điểm có trọng số (chuẩn hóa min–max)",
         })
         db.add(run)
         commit(db)
@@ -307,13 +310,14 @@ def create_app(database_url=None):
         buffer = io.StringIO()
         writer = csv.writer(buffer)
         criteria = run.snapshot["criteria"]
-        writer.writerow(["Thứ hạng", "Mã hộ", "Người đại diện", "Địa bàn", "Điểm TOPSIS", "Hạng tổng điểm", "Đề xuất"]
+        writer.writerow(["Thứ hạng", "Mã hộ", "Người đại diện", "Địa bàn", "Điểm TOPSIS", "Hạng tổng điểm", "Đề xuất", "Phương pháp xếp hạng", "Điểm tổng có trọng số", "Hạng TOPSIS"]
                         + [c["label"] for c in criteria])
         for row in run.results:
             writer.writerow([
                 row["rank"], export_cell(row["household"]["code"]), export_cell(row["household"]["name"]),
                 export_cell(row["household"]["area"]), round(row["score"], 8), row["weighted_rank"],
-                "Có" if row["recommended"] else "Không",
+                "Có" if row["recommended"] else "Không", run.snapshot.get("method", "TOPSIS"),
+                round(row["weighted_score"], 8), row.get("topsis_rank", row["rank"]),
             ] + [row["features"][c["key"]] for c in criteria])
         return Response(("\ufeff"+buffer.getvalue()).encode("utf-8"), media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="xep-hang-dot-{run.round_id}-lan-{run.id}.csv"'})

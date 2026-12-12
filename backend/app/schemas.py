@@ -111,6 +111,7 @@ class SupportInput(Input):
 
 class RankInput(Input):
     weights: dict[str, Nonnegative] | None = None
+    method: Literal["topsis", "weighted_sum"] = "topsis"
 
 
 class DecisionInput(Input):

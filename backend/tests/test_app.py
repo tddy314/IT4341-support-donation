@@ -69,6 +69,24 @@ class FormulaTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             rank_profiles([], "hardship", {k: 0 for k in default_weights("hardship")}, 1)
 
+    def test_weighted_method_changes_ranking_and_boundary_ties(self):
+        base = dict.fromkeys(default_weights("hardship"), 0)
+        profiles = [
+            {"id": 1, "household": {"code": "A"}, "features": {**base, "income": 1, "dependency": 0}},
+            {"id": 2, "household": {"code": "B"}, "features": {**base, "income": 3, "dependency": 1}},
+        ]
+        weights = {k: int(k in ("income", "dependency")) for k in base}
+        topsis, *_ = rank_profiles(profiles, "hardship", weights, 1)
+        weighted, *_ = rank_profiles(profiles, "hardship", weights, 1, "weighted_sum")
+        self.assertEqual([r["id"] for r in topsis], [2, 1])
+        self.assertEqual([r["recommended"] for r in topsis], [True, False])
+        # Opposing min-max attributes yield 0.5 each: retain both at K=1.
+        self.assertEqual([r["id"] for r in weighted], [1, 2])
+        self.assertEqual([r["rank"] for r in weighted], [1, 1])
+        self.assertEqual([r["selected_score"] for r in weighted], [.5, .5])
+        self.assertTrue(all(r["recommended"] for r in weighted))
+        self.assertEqual(weighted[0]["topsis_rank"], 2)
+
 
 class ApiTests(unittest.TestCase):
     def setUp(self):
@@ -84,6 +102,24 @@ class ApiTests(unittest.TestCase):
         data = self.client.get("/api/bootstrap").json()
         support_round = next(r for r in data["rounds"] if r["event"]["kind"] == kind)
         return data, support_round, self.client.get(f"/api/rounds/{support_round['id']}").json()
+
+    def test_ranking_method_snapshot_export_and_validation(self):
+        _, support_round, _ = self.seed()
+        url = f"/api/rounds/{support_round['id']}/rank"
+        original = self.client.post(url, json={}).json()
+        response = self.client.post(url, json={"method": "weighted_sum"})
+        self.assertEqual(response.status_code, 201, response.text)
+        run = response.json()
+        self.assertEqual(run["snapshot"]["method_id"], "weighted_sum")
+        self.assertEqual([r["rank"] for r in run["results"]], [r["weighted_rank"] for r in run["results"]])
+        scores = [r["selected_score"] for r in run["results"]]
+        self.assertEqual(scores, sorted(scores, reverse=True))
+        self.assertEqual(self.client.get(f"/api/runs/{original['id']}").json()["results"], original["results"])
+        self.assertFalse(self.client.get(f"/api/runs/{original['id']}").json()["stale"])
+        csv_text = self.client.get(f"/api/runs/{run['id']}/export").text
+        self.assertIn("Tổng điểm có trọng số", csv_text)
+        self.assertIn("Hạng TOPSIS", csv_text)
+        self.assertEqual(self.client.post(url, json={"method": "unknown"}).status_code, 422)
 
     def test_empty_database_and_demo_is_explicit_and_non_destructive(self):
         self.assertEqual(self.client.get("/api/bootstrap").json()["stats"]["events"], 0)

@@ -144,7 +144,7 @@ export function applicationDetail(id,isResult=false){
   const current=state.round.applications.find(p=>p.id===a.id);
   const history=state.data.supports.filter(s=>s.household_id===h.id&&s.event_id===event.id);
   let html=section("","",'<div class="profile-summary"><span class="person-avatar">'+esc(initials(h.name))+'</span><div><h3>'+esc(h.name)+'</h3><p>'+esc(h.code)+' · '+esc(h.area)+'</p></div></div>'+
-    (isResult?'<div class="compact-metrics" style="margin-bottom:0"><div><span class="muted small-text">Thứ hạng</span><h2>#'+a.rank+'</h2></div><div><span class="muted small-text">TOPSIS</span><h2>'+a.score.toFixed(4)+'</h2></div><div><span class="muted small-text">Tổng điểm</span><h2>#'+a.weighted_rank+'</h2></div></div>':badge(a.eligible?"Đủ điều kiện đánh giá":a.excluded_reasons.join(" · "),a.eligible?"":"amber")));
+    (isResult?'<div class="compact-metrics" style="margin-bottom:0"><div><span class="muted small-text">Hạng theo '+esc(state.run.snapshot.method||"TOPSIS")+'</span><h2>#'+a.rank+'</h2></div><div><span class="muted small-text">TOPSIS</span><h2>'+a.score.toFixed(4)+'</h2></div><div><span class="muted small-text">Tổng điểm</span><h2>'+a.weighted_score.toFixed(4)+'</h2></div></div>':badge(a.eligible?"Đủ điều kiện đánh giá":a.excluded_reasons.join(" · "),a.eligible?"":"amber")));
   if(isResult)html+=section("","",notice("Dữ liệu dưới đây là bản lưu của lần đánh giá #"+state.run.id+". Chỉnh sửa hồ sơ hiện tại không thay đổi bản lưu này.",state.run.stale?"warning":""));
   html+=section("Các thuộc tính được tính","Giá trị được tính từ dữ liệu gốc và tham số của đợt.",criteria.map(c=>{
     const val=a.features[c.key];

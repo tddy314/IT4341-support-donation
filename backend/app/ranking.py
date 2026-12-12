@@ -49,7 +49,9 @@ def normalize_weights(weights, criteria):
     return {key: float(value) / total for key, value in weights.items()}
 
 
-def rank_profiles(profiles, kind, weights, target_count):
+def rank_profiles(profiles, kind, weights, target_count, method="topsis"):
+    if method not in ("topsis", "weighted_sum"):
+        raise ValueError("Phương pháp xếp hạng không hợp lệ.")
     criteria = criteria_for(kind)
     weights = normalize_weights(weights, criteria)
     if not profiles:
@@ -91,7 +93,7 @@ def rank_profiles(profiles, kind, weights, target_count):
     for index, item in enumerate(results):
         if previous is None or not isclose(item["score"], previous, abs_tol=1e-10, rel_tol=0):
             rank = index+1
-        item["rank"] = rank
+        item["topsis_rank"] = rank
         previous = item["score"]
     comparison = sorted(results, key=lambda item: (-item["weighted_score"], item["household"]["code"]))
     previous, rank = None, 0
@@ -100,9 +102,14 @@ def rank_profiles(profiles, kind, weights, target_count):
             rank = index+1
         item["weighted_rank"] = rank
         previous = item["weighted_score"]
-    boundary = results[min(target_count, len(results))-1]["score"]
+    score_key = "weighted_score" if method == "weighted_sum" else "score"
+    rank_key = "weighted_rank" if method == "weighted_sum" else "topsis_rank"
+    results.sort(key=lambda item: (-item[score_key], item["household"]["code"]))
+    boundary = results[min(target_count, len(results))-1][score_key]
     for item in results:
-        item["recommended"] = item["score"] >= boundary - 1e-10
+        item["rank"] = item[rank_key]
+        item["selected_score"] = item[score_key]
+        item["recommended"] = item[score_key] >= boundary - 1e-10
     warnings = []
     if len(results) == 1:
         warnings.append("Chỉ có một hồ sơ: quy ước điểm TOPSIS 0,5; chưa có ý nghĩa so sánh tương đối.")

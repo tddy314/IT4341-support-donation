@@ -117,6 +117,27 @@ def run():
                 page.wait_for_url("**/ranking")
                 page.get_by_role("heading", name="Bảng xếp hạng ưu tiên").wait_for()
                 assert page.locator("#run-selector option").count() == 2
+                topsis_run_id = page.locator("#run-selector").input_value()
+                page.locator("#ranking-method").select_option("weighted_sum")
+                page.get_by_text("Đã chọn phương pháp mới.", exact=False).wait_for()
+                page.locator('[data-action="rank"]').click()
+                page.wait_for_function("document.querySelectorAll('#run-selector option').length === 3")
+                weighted_run = page.request.get(base+f"/api/rounds/{current['id']}").json()["latest_run"]
+                assert weighted_run["snapshot"]["method_id"] == "weighted_sum"
+                assert page.locator('thead').inner_text().find("HẠNG TOPSIS (ĐỐI CHIẾU)") >= 0
+                assert page.locator('tbody tr[data-action="result-detail"]').evaluate_all(
+                    "rows=>rows.map(r=>Number(r.dataset.id))") == [r["id"] for r in weighted_run["results"]]
+                assert page.locator('tbody .score-cell strong').all_text_contents() == [
+                    f"{r['weighted_score']:.4f}" for r in weighted_run["results"]]
+                with page.expect_download() as weighted_download:
+                    page.get_by_role("link", name="Xuất CSV").click()
+                weighted_download.value.save_as(str(Path(directory)/"weighted.csv"))
+                assert "Tổng điểm có trọng số" in (Path(directory)/"weighted.csv").read_text(encoding="utf-8-sig")
+                page.locator("#run-selector").select_option(topsis_run_id)
+                page.wait_for_function("document.querySelector('#ranking-method').value === 'topsis'")
+                assert "ĐIỂM TOPSIS" in page.locator('thead').inner_text()
+                page.locator("#run-selector").select_option(str(weighted_run["id"]))
+                page.wait_for_function("document.querySelector('#ranking-method').value === 'weighted_sum'")
                 page.screenshot(path=str(PREVIEWS / "ranking-desktop.png"), full_page=True, style=".toast-region{visibility:hidden}")
                 page.goto(base+"/#/history")
                 page.get_by_role("heading", name="Lịch sử hỗ trợ", exact=True).wait_for()
